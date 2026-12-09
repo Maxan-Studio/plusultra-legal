@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Una scheda di allenamento per te · PlusUltra</title>
+<meta name="description" content="Apri la scheda in PlusUltra: progressioni automatiche, timer e recap a fine allenamento. Gratis.">
+<meta property="og:title" content="Una scheda di allenamento per te">
+<meta property="og:description" content="Aprila in PlusUltra: progressioni automatiche, timer e recap. Gratis.">
+<meta property="og:image" content="https://maxan-studio.github.io/plusultra-legal/s/icona.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0E0F0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#0E0F0D;--sup:#171815;--linea:#26281F;--testo:#F2F2EE;--testo2:#9A9C94;--lime:#C6F432;--suLime:#0E0F0D}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--testo);font:16px/1.5 'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:0 auto;padding:28px 20px 40px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+.marca{font:20px Anton,sans-serif;letter-spacing:.5px;color:var(--lime)}
+.da{font-size:14px;color:var(--testo2)}
+h1{font:44px/1 Anton,sans-serif;text-transform:uppercase;margin:4px 0 6px;letter-spacing:.3px;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--testo2)}
+.lista{border-radius:18px;background:var(--sup);box-shadow:inset 0 0 0 1px var(--linea);overflow:hidden}
+.riga{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--linea)}
+.riga:last-child{border-bottom:0}
+.riga b{font-weight:500}
+.riga span{color:var(--testo2);white-space:nowrap}
+.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;font-weight:700;font-size:16px;text-decoration:none}
+.p{background:var(--lime);color:var(--suLime)}
+.o{box-shadow:inset 0 0 0 1px var(--linea);color:var(--testo);font-weight:500}
+.nota{font-size:13px;color:var(--testo2);text-align:center;margin:0}
+.azioni{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">PLUSULTRA</div>
+  <div id="scheda">
+    <div class="da" id="da">Una scheda di allenamento per te</div>
+    <h1 id="nome">Scheda PlusUltra</h1>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="lista" id="lista" hidden></div>
+  <p class="nota" id="rotto" hidden>Questo link sembra incompleto. Chiedi a chi te l'ha mandato di condividere di nuovo la scheda.</p>
+  <div class="azioni">
+    <a class="btn p" id="apri" href="#">Apri in PlusUltra</a>
+    <p class="nota">Non hai l'app? Scaricala gratis, poi tocca di nuovo il link.</p>
+    <a class="btn o" id="ios" href="https://apps.apple.com/app/id6844555789">Scarica da App Store</a>
+    <a class="btn o" id="android" href="https://play.google.com/store/apps/details?id=com.maxanstudio.plusultra">Scarica da Google Play</a>
+  </div>
+</main>
+<script>
+// La scheda è nel link dopo il «#» (il server non la vede mai): si legge qui per mostrarla, poi si passa all'app.
+(function () {
+  var d = (location.hash.match(/^#([A-Za-z0-9_-]{20,})$/) || [])[1];
+  var PKG = 'com.maxanstudio.plusultra';
+  var android = /android/i.test(navigator.userAgent), ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var apri = document.getElementById('apri');
+  if (android) document.getElementById('ios').hidden = true;
+  if (ios) document.getElementById('android').hidden = true;
+  if (!d) { document.getElementById('rotto').hidden = false; apri.hidden = true; return; }
+  // Android: se l'app non c'è, Chrome porta direttamente a Google Play
+  apri.href = android
+    ? 'intent://scheda?d=' + d + '#Intent;scheme=plusultra;package=' + PKG + ';S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=' + PKG) + ';end'
+    : 'plusultra://scheda?d=' + d;
+
+  function bytes(t) {
+    var b = t.replace(/-/g, '+').replace(/_/g, '/');
+    var s = atob(b + '==='.slice((b.length + 3) % 4)), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+  function serie(e) {
+    var r = e.rows || [];
+    if (!r.length) return '';
+    var v = r.map(function (x) { return x.max ? 'max' : e.mode === 'tempo' ? x.v + 's' : x.v; });
+    var uguali = v.every(function (x) { return x === v[0]; });
+    return uguali ? r.length + ' × ' + v[0] : v.slice(0, 6).join('-');
+  }
+  function testo(id, t) { document.getElementById(id).textContent = t; }
+  try {
+    new Response(new Blob([bytes(d)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(function (j) {
+      var p = JSON.parse(j), s = p.s, lista = document.getElementById('lista'), n = 0;
+      if (p.n) testo('da', p.n + ' ti ha mandato una scheda');
+      testo('nome', s.nome || 'Scheda');
+      document.title = (s.nome || 'Scheda') + ' · PlusUltra';
+      (s.items || []).forEach(function (i) {
+        var nome, det;
+        if (i.kind === 'ex') { nome = i.nome; det = serie(i); n++; }
+        else if (i.kind === 'gruppo') { nome = (i.esercizi || []).map(function (x) { return x.nome; }).join(' + '); det = (i.giri || '') + (i.giri ? ' giri' : ''); n += (i.esercizi || []).length; }
+        else return;
+        var r = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span');
+        r.className = 'riga'; b.textContent = nome; sp.textContent = det;
+        r.appendChild(b); r.appendChild(sp); lista.appendChild(r);
+      });
+      testo('meta', n + (n === 1 ? ' esercizio' : ' esercizi') + ' · progressioni già impostate');
+      lista.hidden = !n;
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
